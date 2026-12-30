@@ -1,0 +1,91 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OrderBlock Pro</title>
+<style>
+:root{--bg:#0f141c;--card:#171e29;--line:#273142;--ink:#e6eaf0;--soft:#8a96a8;--up:#4c8dff;--dn:#e8675f;--z:#d9a441}
+*{box-sizing:border-box}
+body{font:13px Inter,Roboto,system-ui,sans-serif;font-variant-numeric:tabular-nums;background:var(--bg);color:var(--ink);margin:0;padding:0 12px 68px}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 0 8px;border-bottom:1px solid var(--line)}
+header b{font-size:17px}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px;width:100%;margin:3px 0}
+summary{color:var(--soft);padding:8px 0}
+.go{width:auto;margin:0;padding:8px 18px;background:var(--up);border:0;color:#08111f;font-weight:600}.go:disabled{opacity:.5}
+#msg{color:var(--soft);font-size:12px;margin:4px 0}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line)}
+nav button{background:none;border:0;border-top:2px solid transparent;border-radius:0;color:var(--soft);margin:0;padding:14px}
+nav button[aria-pressed=true]{color:var(--ink);border-top-color:var(--up);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin:10px 0}.BUY{--c:var(--up)}.SELL{--c:var(--dn)}
+.head{display:flex;justify-content:space-between;align-items:baseline;font-size:16px;font-weight:600;line-height:1.6}.head span:last-child{color:var(--c)}
+.tag,small{color:var(--soft);font-weight:400}svg{width:100%;display:block;margin:8px 0}svg text{font-size:9px}
+.kv{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:6px;border-block:1px solid var(--line);padding:7px 0;margin-top:8px;color:var(--soft);font-size:11px}
+.kv b,.lv b{display:block;color:var(--ink);font-size:13px;font-weight:600}.kv i{display:none}
+div.kv.card{grid-template-columns:1fr 1fr;border:1px solid var(--line);padding:12px}
+.lv{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden;color:var(--soft);font-size:11px}
+.lv span{background:var(--card);padding:6px 8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}h3{font-size:13px;margin:6px 0}
+.two .tile{display:block;text-align:left;border-left:3px solid var(--c);padding:8px 10px;line-height:1.7}
+.bar{display:block;height:3px;background:var(--line)}.bar i{display:block;height:100%;background:var(--c)}
+.sec{display:grid;grid-template-columns:104px 1fr 52px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.sec>span:last-child{text-align:right}.track{position:relative;height:8px;background:var(--card)}.track i{position:absolute;top:0;bottom:0}
+.stats{display:grid;grid-template-columns:1fr 1fr 1.4fr;margin:8px 0;border:1px solid var(--line);border-radius:8px}
+.stats span{padding:8px 10px;color:var(--soft);font-size:11px}.stats b{display:block;color:var(--ink);font-size:15px}
+.row{display:grid;grid-template-columns:1.5fr 80px 1fr 40px;gap:10px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;margin:0;padding:9px 0}
+.row b,.row small,.row em{display:block}.row svg{margin:0}.row em{font-style:normal;color:var(--c)}.row>span:nth-child(3),.row>span:last-child{text-align:right}
+.th{color:var(--soft);font-size:11px;padding:6px 0}.sc{background:var(--card);border-radius:4px;padding:5px 0;text-align:center!important;color:var(--c);font-weight:700}
+</style>
+<header><b>OrderBlock Pro</b><button class="go" id="go">Scan F&amp;O</button></header>
+<details id="setup" open><summary>Scan settings</summary>
+<input id="token" type="password" placeholder="Upstox Analytics token (saved)">
+<select id="mode"><option value="intraday">Intraday (15 min)</option><option value="swing">Swing (daily)</option></select>
+<input id="risk" type="number" value="1000" aria-label="Rupees at risk per trade">
+<label><input id="auto" type="checkbox" style="width:auto"> Rescan every 5 min in market hours</label></details>
+<p id="msg"></p><main id="view"></main>
+<nav><button data-t="cards">Watchlist</button><button data-t="board">Heat board</button><button data-t="sectors">Sectors</button></nav>
+<script>
+const $=i=>document.getElementById(i);let tab='cards',data={rows:[]},only=null,last='';
+function chart(r){
+const L=r.levels,v=r.bars.flatMap(b=>[b[1],b[2]]).concat(L.r.slice(0,2),L.s.slice(0,2)),max=Math.max(...v),min=Math.min(...v),y=p=>8+(max-p)/(max-min||1)*178;
+const line=(p,col,t)=>p>max||p<min?'':`<path d="M0 ${y(p)}H292" stroke="${col}" stroke-dasharray="3 3" opacity=".8"/><text x="295" y="${y(p)+3}" fill="${col}">${t} ${p}</text>`;
+const n=r.bars.length,w=290/n,x=i=>i*w+w/2;
+return `<svg viewBox="0 0 360 206" role="img" aria-label="${r.symbol} chart"><rect y="${y(r.high)}" width="292" height="${Math.max(2,y(r.low)-y(r.high))}" fill="#d9a441" opacity=".28"/>`+
+L.r.map((p,i)=>line(p,'#ffb4a0','R'+(i+1))).join('')+L.s.map((p,i)=>line(p,'#8fe0c0','S'+(i+1))).join('')+
+r.bars.map((b,i)=>{const c=b[3]>=b[0]?'#4c8dff':'#e8675f';return `<path d="M${x(i)} ${y(b[1])}V${y(b[2])}" stroke="${c}"/><rect x="${x(i)-w*.33}" y="${y(Math.max(b[0],b[3]))}" width="${w*.66}" height="${Math.max(1,Math.abs(y(b[0])-y(b[3])))}" fill="${c}"/>`}).join('')+
+`<polyline fill="none" stroke="#8a96a8" stroke-dasharray="5 3" points="${r.avg.map((p,i)=>x(i)+','+Math.min(192,Math.max(4,y(p)))).join(' ')}"/>`+
+[0,n>>1,n-1].map(i=>`<text x="${Math.min(262,x(i))}" y="204" fill="#aab1cf">${r.times[i]}</text>`).join('')+'</svg>'}
+function spark(r){const v=r.bars.map(b=>b[3]),a=Math.min(...v),z=Math.max(...v)-a||1;
+return `<svg viewBox="0 0 80 28"><polyline fill="none" stroke="var(--c)" stroke-width="1.5" points="${v.map((p,i)=>i*80/(v.length-1||1)+','+(26-(p-a)/z*24)).join(' ')}"/></svg>`}
+const sign=v=>(v>0?'+':'')+v;
+const dots=s=>'●'.repeat(Math.ceil(s/20))+'○'.repeat(5-Math.ceil(s/20));
+const card=r=>`<div class="card ${r.side}"><div class="head"><span>${r.symbol} <small class="tag">${r.sector}</small></span><span>₹${r.price}</span></div>
+<div class="head"><small class="tag">${r.side==='BUY'?'Buyers':'Sellers'} #${r.rank} of ${r.of}${r.choppy?', choppy':''}</small><span>${sign(r.change)}% (${sign(r.points)})</span></div>
+<div class="kv"><span>Strength<b>${r.score} <i>${dots(r.score)}</i></b></span><span>VWAP / avg<b>${r.avg[r.avg.length-1]}</b></span><span>Order block<b>${r.low}–${r.high}</b></span><span>Volume<b>${r.rvol}x</b></span></div>${chart(r)}
+<div class="lv"><span>Entry<b>${r.entry}</b></span><span>Stop<b>${r.stop}</b></span><span>Target 1:2<b>${r.target}</b></span><span>Status<b>${r.status}</b></span><span>Cash qty<b>${r.qty}</b></span><span>1 lot risk<b>₹${r.lotrisk}</b></span></div></div>`;
+function spread(){
+const bins={};let o='';
+(data.every||[]).forEach(([s,c,ch])=>{const k=Math.max(-20,Math.min(20,Math.round(c*5)));bins[k]=(bins[k]||0)+1;const up=c>=0,h=bins[k];
+o+=`<circle cx="${180+k*8.5}" cy="${up?80-h*5:80+h*5}" r="2.3" fill="${ch?'#6b7398':up?'#4c8dff':'#e8675f'}"><title>${s} ${c}%</title></circle>`});
+const up=(data.every||[]).filter(e=>e[1]>0).length,all=(data.every||[]).length;
+return `<div class="card"><b>${all} stocks scanned</b><div class="tag">${up} up, ${all-up} down or flat. Grey means choppy.</div><svg viewBox="0 0 360 160" style="overflow:visible"><path d="M0 80H360" stroke="#59618c"/>${o}<text x="0" y="158" fill="#e8675f">−4% or less</text><text x="295" y="158" fill="#4c8dff">+4% or more</text></svg></div>`}
+function paths(){
+const e=data.every||[];if(!e.length)return'';const n=Math.max(2,...e.map(a=>a[3].length)),m=Math.max(1,...e.map(a=>Math.abs(a[1])));
+return `<div class="card"><b>Every stock’s path</b><div class="tag">Scale ±${m.toFixed(1)}%</div><svg viewBox="0 0 340 260">`+e.map(a=>`<polyline fill="none" stroke="${a[1]>0?'#4c8dff':'#e8675f'}" opacity=".3" points="${a[3].map((v,i)=>i*340/(n-1)+','+(130-Math.max(-m,Math.min(m,v))/m*125)).join(' ')}"/>`).join('')+'<path d="M0 130H340" stroke="#eef0fa"/></svg></div>'}
+function draw(){
+document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===tab));
+const rows=data.rows;let h='';
+if(tab==='cards'&&rows.length){const r=rows.find(r=>r.symbol===only);
+if(r)h='<button id="all">‹ Back to list</button>'+card(r)+`<div class="card"><b>Grade ${r.grade} checklist</b>`+Object.entries(r.checks).map(([k,v])=>`<div class="sec" style="grid-template-columns:1fr auto"><span>${k}</span><span style="color:var(--${v?'up':'dn'})">${v?'✓ Yes':'✗ No'}</span></div>`).join('')+'</div>';
+else{const up=(data.every||[]).filter(e=>e[1]>0).length,q=data.sectors||[];
+const t=data.test;h=(t?`<div class="card"><b>Rule backtest</b> <span class="tag">all scanned stocks, costs 0.1%</span><div class="kv"><span>Trades<b>${t.n}</b></span><span>Win rate<b>${t.win}%</b></span><span>Avg per trade<b>${t.avg}R</b></span><span>Profit factor<b>${t.pf??'-'}</b></span></div>${t.avg<=0?'<div style="color:var(--dn)">No edge in this sample. Do not trade it live.</div>':''}</div>`:'')+`<div class="stats"><span>Advancing<b>${up}/${(data.every||[]).length}</b></span><span>Zones<b>${rows.length}</b></span><span>Top sector<b>${q[0]?q[0][0]:'-'}</b></span></div><div class="row th"><span>Symbol</span><span>Today</span><span>Change</span><span>Grade</span></div>`+
+[...rows].sort((a,b)=>a.choppy-b.choppy||a.grade.localeCompare(b.grade)||b.score-a.score).slice(0,40).map(r=>`<button class="row ${r.side}" data-s="${r.symbol}"><span><b>${r.symbol}</b><small>${r.side==='BUY'?'Buy':'Sell'} · ${r.status}</small></span>${spark(r)}<span><b>${r.price}</b><em>${sign(r.change)}%</em></span><span class="sc">${r.grade}<small>${r.score}</small></span></button>`).join('')}}
+if(tab==='board'&&rows.length)h=spread()+'<p class="tag">Strongest first, up to 20 a side. Tap for the chart.</p><div class="two">'+['BUY','SELL'].map(s=>`<div class="${s}"><h3>${s==='BUY'?'Buyers':'Sellers'}</h3>`+rows.filter(r=>r.side===s).slice(0,20).map(r=>`<button class="tile" data-s="${r.symbol}"><small class="tag">${r.rank}</small> <b>${r.symbol}</b><br>${sign(r.change)}%<span class="bar"><i style="width:${r.score}%"></i></span></button>`).join('')+'</div>').join('')+'</div>';
+if(tab==='sectors'&&(data.sectors||[]).length){const q=data.sectors,m=Math.max(1,...q.map(s=>Math.abs(s[1]))),a=q[0],z=q[q.length-1];
+h=`<div class="kv card"><span>Leading<b>${a[0]} ${sign(a[1])}%</b></span><span>Lagging<b>${z[0]} ${sign(z[1])}%</b></span></div>`+q.map(([n,c,up,all])=>`<div class="sec"><span>${n}<br><small class="tag">${up}/${all} up</small></span><div class="track"><i style="${c>0?'left':'right'}:50%;width:${Math.abs(c)/m*50}%;background:var(--${c>0?'up':'dn'})"></i></div><span>${sign(c)}%</span></div>`).join('')+paths()}
+$('view').innerHTML=h||'<p class="tag">No results yet. Run a scan.</p>'}
+function scan(){fetch('/scan',{method:'POST',headers:{'X-Key':'__KEY__'},body:JSON.stringify({token:$('token').value,mode:$('mode').value,risk:$('risk').value})})}
+setInterval(()=>{const t=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kolkata'})),m=t.getHours()*60+t.getMinutes();
+if($('auto').checked&&!data.busy&&t.getDay()%6&&m>=570&&m<=930)scan()},300000);
+document.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+if(b.id==='go'){$('setup').open=false;only=null;scan();return}
+if(b.dataset.t){tab=b.dataset.t;only=null}else if(b.dataset.s){only=b.dataset.s;tab='cards';scrollTo(0,0)}else if(b.id==='all')only=null;draw()};
+async function poll(){try{const t=await(await fetch('/state')).text();if(t!==last){last=t;data=JSON.parse(t);$('msg').textContent=data.msg+(data.at?' · updated '+data.at:'');$('go').disabled=data.busy;draw()}}catch(e){}setTimeout(poll,2500)}
+draw();poll();
+</script>
